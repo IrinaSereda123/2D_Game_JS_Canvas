@@ -1,0 +1,698 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Создание 2D-игры Breakout (Арканоид) на чистом JavaScript</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Unbounded:wght@500;600;700&display=swap');
+:root{--bg:#edf2f7;--card:#fff;--ink:#172b4d;--muted:#607086;--blue:#1e8fc7;--blue2:#e8f5fb;--line:#dce5ee;--green:#21865b;--amber:#b7791f;--red:#c34242}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.62 "Golos Text",Arial,sans-serif}
+main{width:min(920px,calc(100% - 32px));margin:42px auto 80px}
+header{padding:10px 4px 24px}
+.eyebrow{color:var(--blue);font-weight:700;font-size:12px;letter-spacing:.12em;text-transform:uppercase}
+h1,h2,h3{line-height:1.25}
+h1{font:700 clamp(25px,4.2vw,38px)/1.25 Unbounded,sans-serif;margin:12px 0;overflow-wrap:anywhere}
+h2{font:600 23px Unbounded,sans-serif;margin:0 0 16px}
+h3{font-size:18px;margin:20px 0 8px}
+.lead{font-size:18px;color:var(--muted);max-width:760px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:24px;margin:16px 0;box-shadow:0 5px 18px #23364d08}
+.step-head{display:flex;gap:14px;align-items:flex-start}
+.num{flex:0 0 38px;height:38px;border-radius:12px;background:var(--blue2);color:var(--blue);display:grid;place-items:center;font-weight:700}
+.step-head h2{margin:3px 0 8px}
+p{margin:9px 0}
+.muted{color:var(--muted)}
+code,pre{font-family:"JetBrains Mono",monospace}
+pre{background:#14263d;color:#e8f0fa;border-radius:12px;padding:16px;overflow:auto;font-size:13px;line-height:1.6;white-space:pre}
+.inline{background:#eef3f8;border-radius:5px;padding:1px 5px;font: .9em "JetBrains Mono",monospace}
+.result{margin-top:16px;border:1px solid #cfe5f2;border-radius:12px;overflow:hidden}
+.result summary{cursor:pointer;list-style:none;padding:12px 16px;background:#f0f8fc;color:#176e9b;font-weight:700;display:flex;align-items:center;gap:9px}
+.result summary::-webkit-details-marker{display:none}
+.result summary:before{content:"＋";font-size:18px}
+.result[open] summary:before{content:"−"}
+.result-body{padding:14px 16px;background:#fff}
+.tip{border-left:3px solid var(--amber);padding:9px 13px;background:#fff9ed;border-radius:0 9px 9px 0;color:#694b1c;margin:14px 0}
+.good{border-left-color:var(--green);background:#effaf4;color:#245d43}
+ul,ol{padding-left:22px}
+li{margin:5px 0}
+hr{border:0;border-top:1px solid var(--line);margin:24px 0}
+a{color:var(--blue)}
+footer{color:var(--muted);font-size:13px;text-align:center;margin-top:30px}
+canvas{display:block;width:min(100%,480px);height:auto;background:#f1f5f9;border:1px solid var(--line);border-radius:8px;margin:12px auto}
+button{border:0;background:var(--blue);color:#fff;padding:11px 16px;border-radius:9px;font:600 14px "Golos Text";cursor:pointer}
+button:hover{filter:brightness(.94)}
+.game-actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+@media(max-width:600px){main{margin-top:20px}.card{padding:18px}.step-head{gap:10px}pre{font-size:12px}}
+
+.screen-preview{margin:18px 0 8px;padding:12px;background:#f8fafc;border:1px solid var(--line);border-radius:12px}
+.screen-preview figcaption{font-size:13px;font-weight:700;color:var(--muted);margin:0 0 9px}
+.screen-preview svg{display:block;width:min(100%,480px);height:auto;margin:0 auto;border:1px solid #dce5ee;border-radius:8px}
+
+.eyebrow{letter-spacing:.14em}
+.intro{font-size:17px;line-height:1.7;padding:24px 22px;border-radius:22px}
+.chips{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:16px 0}
+.chip{display:flex;align-items:center;gap:14px;background:#fff;border:1px solid var(--line);border-radius:18px;padding:14px 16px;color:var(--ink);text-decoration:none;line-height:1.35}
+.chip:hover{border-color:var(--blue)}
+.chip b{flex:0 0 34px;height:34px;border-radius:50%;background:var(--blue);color:#fff;display:grid;place-items:center;font-size:14px}
+@media(max-width:700px){.chips{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:440px){.chips{grid-template-columns:1fr}}
+.result{border:1px solid #cfe5f2;border-radius:12px;background:#fff;overflow:hidden;margin-top:16px}
+.result-title{padding:10px 16px;background:#f0f8fc;color:#176e9b;font-weight:700}
+.result-title:before{content:"✓ ";}
+.fold{margin-top:16px;border:1px solid #cfe5f2;border-radius:12px;overflow:hidden}
+.fold summary{cursor:pointer;list-style:none;padding:12px 16px;background:#f0f8fc;color:#176e9b;font-weight:700}
+.fold summary::-webkit-details-marker{display:none}
+.fold summary:before{content:"＋ "}
+.fold[open] summary:before{content:"− "}
+</style>
+</head>
+<body>
+<main>
+<header>
+<div class="eyebrow">Практическая работа</div>
+<h1>Создание 2D-игры Breakout (Арканоид) на чистом JavaScript</h1>
+<p class="lead">Создадим простую игру Breakout на чистом JavaScript с использованием HTML5 Canvas. Постепенно добавим мяч, ракетку, кирпичи, столкновения, счёт и жизни.</p>
+</header>
+
+<section class="card intro">Выполняйте шаги по порядку. После каждого шага сохраните файл и проверьте результат в браузере. Не удаляйте предыдущий код, если в задании не сказано обратное. Если игра работает — отметьте шаг как выполненный.</section>
+
+<nav class="chips" aria-label="Шаги"><a class="chip" href="#step1"><b>1</b><span>Создать HTML-страницу</span></a><a class="chip" href="#step2"><b>2</b><span>Нарисовать мяч</span></a><a class="chip" href="#step3"><b>3</b><span>Добавить движение</span></a><a class="chip" href="#step4"><b>4</b><span>Отскок от стен</span></a><a class="chip" href="#step5"><b>5</b><span>Ракетка и клавиши</span></a><a class="chip" href="#step6"><b>6</b><span>Столкновение и жизни</span></a><a class="chip" href="#step7"><b>7</b><span>Добавить кирпичи</span></a><a class="chip" href="#step8"><b>8</b><span>Разрушение кирпичей</span></a><a class="chip" href="#step9"><b>9</b><span>Счёт и победа</span></a><a class="chip" href="#step10"><b>10</b><span>Управление мышью</span></a></nav>
+
+<div class="tip">Если появляется ошибка, откройте инструменты разработчика браузера (F12) и посмотрите вкладку Console.</div>
+
+<section class="card" id="step1"><div class="step-head"><div class="num">1</div><div><h2>Создать HTML-страницу</h2><p>Создайте файл <span class="inline">index.html</span> и вставьте в него код. Элемент <span class="inline">canvas</span> — это игровое поле, а <span class="inline">ctx</span> — «кисть» для рисования.</p></div></div><pre><code>&lt;!doctype html&gt;
+&lt;html lang="ru"&gt;
+&lt;head&gt;
+  &lt;meta charset="UTF-8"&gt;
+  &lt;title&gt;Создание 2D-игры Breakout (Арканоид) на чистом JavaScript&lt;/title&gt;
+  &lt;style&gt;
+    canvas {
+      background: #f1f5f9;
+      display: block;
+      margin: 20px auto;
+    }
+  &lt;/style&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;canvas id="gameCanvas" width="480" height="320"&gt;&lt;/canvas&gt;
+  &lt;script&gt;
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+  &lt;/script&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre><figure class="screen-preview"><figcaption>Пример экрана после шага 1</figcaption><svg viewBox="0 0 480 320" role="img" aria-label="Пример экрана игры после этапа" xmlns="http://www.w3.org/2000/svg"><rect width="480" height="320" rx="8" fill="#f1f5f9"/></svg></figure><div class="result"><div class="result-title">Что должно получиться</div><div class="result-body">В браузере отображается пустое светло-серое прямоугольное поле 480 × 320 пикселей. Ошибок в консоли (F12) нет.</div></div></section>
+<section class="card" id="step2"><div class="step-head"><div class="num">2</div><div><h2>Нарисовать мяч</h2><p>Добавьте в блок <span class="inline">&lt;script&gt;</span> после строки с <span class="inline">ctx</span> переменные мяча, функцию <span class="inline">drawBall()</span> и её вызов.</p></div></div><pre><code>const ballRadius = 8;
+let x = canvas.width / 2;
+let y = canvas.height - 30;
+
+function drawBall() {
+  ctx.beginPath();
+  ctx.arc(x, y, ballRadius, 0, Math.PI * 2);
+  ctx.fillStyle = "#1e8fc7";
+  ctx.fill();
+}
+
+drawBall();</code></pre><div class="tip">Метод <span class="inline">arc(x, y, r, 0, Math.PI * 2)</span> рисует окружность: координаты центра, радиус и углы.</div><figure class="screen-preview"><figcaption>Пример экрана после шага 2</figcaption><svg viewBox="0 0 480 320" role="img" aria-label="Пример экрана игры после этапа" xmlns="http://www.w3.org/2000/svg"><rect width="480" height="320" rx="8" fill="#f1f5f9"/><circle cx="240" cy="290" r="8" fill="#1e8fc7"/></svg></figure><div class="result"><div class="result-title">Что должно получиться</div><div class="result-body">В нижней части поля по центру отображается синий мяч. Он пока неподвижен.</div></div></section>
+<section class="card" id="step3"><div class="step-head"><div class="num">3</div><div><h2>Добавить движение</h2><p>Добавьте скорость мяча после переменной <span class="inline">y</span>. Затем удалите вызов <span class="inline">drawBall();</span> в конце скрипта и вместо него добавьте функцию <span class="inline">draw()</span>.</p></div></div><p>Скорость по осям (после переменной y):</p><pre><code>let dx = 2;
+let dy = -2;</code></pre><p>Вместо последней строки drawBall();</p><pre><code>function draw() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  drawBall();
+
+  x += dx;
+  y += dy;
+
+  requestAnimationFrame(draw);
+}
+
+draw();</code></pre><div class="tip"><span class="inline">requestAnimationFrame()</span> просит браузер выполнить следующий кадр, а <span class="inline">clearRect()</span> стирает прошлый кадр — поэтому мяч не оставляет следа.</div><figure class="screen-preview"><figcaption>Пример экрана после шага 3</figcaption><svg viewBox="0 0 480 320" role="img" aria-label="Пример экрана игры после этапа" xmlns="http://www.w3.org/2000/svg"><rect width="480" height="320" rx="8" fill="#f1f5f9"/><path d="M240 290 L350 180" fill="none" stroke="#9aaabd" stroke-width="2" stroke-dasharray="5 5"/><circle cx="350" cy="180" r="8" fill="#1e8fc7"/></svg></figure><div class="result"><div class="result-title">Что должно получиться</div><div class="result-body">Синий мяч движется по диагонали вверх и вправо. Он уходит за границы поля — это ожидаемо, отскоки добавим дальше.</div></div></section>
+<section class="card" id="step4"><div class="step-head"><div class="num">4</div><div><h2>Отскок от стен</h2><p>В функции <span class="inline">draw()</span> после <span class="inline">drawBall();</span> и перед <span class="inline">x += dx;</span> добавьте проверку столкновений со стенами.</p></div></div><pre><code>if (x + dx &gt; canvas.width - ballRadius ||
+    x + dx &lt; ballRadius) {
+  dx = -dx;
+}
+
+if (y + dy &lt; ballRadius) {
+  dy = -dy;
+}</code></pre><div class="tip">Нижнюю границу пока оставляем без отскока: позже там будет проверка промаха.</div><figure class="screen-preview"><figcaption>Пример экрана после шага 4</figcaption><svg viewBox="0 0 480 320" role="img" aria-label="Пример экрана игры после этапа" xmlns="http://www.w3.org/2000/svg"><rect width="480" height="320" rx="8" fill="#f1f5f9"/><path d="M240 290 L472 58 L422 8 L230 200" fill="none" stroke="#9aaabd" stroke-width="2" stroke-dasharray="5 5"/><circle cx="230" cy="200" r="8" fill="#1e8fc7"/></svg></figure><div class="result"><div class="result-title">Что должно получиться</div><div class="result-body">Мяч отскакивает от левой, правой и верхней стен. Через нижнюю границу он пока уходит — это временно.</div></div></section>
+<section class="card" id="step5"><div class="step-head"><div class="num">5</div><div><h2>Ракетка и клавиши</h2><p>Добавьте переменные ракетки, обработчики клавиш и функцию <span class="inline">drawPaddle()</span>.</p></div></div><p>Переменные (после переменных мяча):</p><pre><code>const paddleHeight = 10;
+const paddleWidth = 80;
+const paddleY = canvas.height - paddleHeight - 4;
+let paddleX = (canvas.width - paddleWidth) / 2;
+let rightPressed = false;
+let leftPressed = false;</code></pre><p>Обработчики клавиш:</p><pre><code>document.addEventListener("keydown", (e) =&gt; {
+  if (e.key === "ArrowRight") rightPressed = true;
+  if (e.key === "ArrowLeft") leftPressed = true;
+});
+
+document.addEventListener("keyup", (e) =&gt; {
+  if (e.key === "ArrowRight") rightPressed = false;
+  if (e.key === "ArrowLeft") leftPressed = false;
+});</code></pre><p>Функция отрисовки:</p><pre><code>function drawPaddle() {
+  ctx.fillStyle = "#1e8fc7";
+  ctx.fillRect(paddleX, paddleY, paddleWidth, paddleHeight);
+}</code></pre><p>В draw(): вызов после drawBall() и движение перед x += dx;</p><pre><code>drawPaddle();
+
+if (rightPressed) {
+  paddleX = Math.min(canvas.width - paddleWidth, paddleX + 7);
+}
+if (leftPressed) {
+  paddleX = Math.max(0, paddleX - 7);
+}</code></pre><figure class="screen-preview"><figcaption>Пример экрана после шага 5</figcaption><svg viewBox="0 0 480 320" role="img" aria-label="Пример экрана игры после этапа" xmlns="http://www.w3.org/2000/svg"><rect width="480" height="320" rx="8" fill="#f1f5f9"/><circle cx="240" cy="150" r="8" fill="#1e8fc7"/><rect x="200" y="306" width="80" height="10" rx="3" fill="#1e8fc7"/><path d="M176 311 l-10 -5 l10 -5 M304 311 l10 -5 l-10 -5" stroke="#607086" stroke-width="2" fill="none"/></svg></figure><div class="result"><div class="result-title">Что должно получиться</div><div class="result-body">Внизу поля отображается ракетка. Она двигается стрелками ← и →, но не выходит за границы поля. Мяч пока пролетает сквозь неё.</div></div></section>
+<section class="card" id="step6"><div class="step-head"><div class="num">6</div><div><h2>Столкновение и жизни</h2><p>Мяч должен отскакивать от ракетки, а при промахе — отнимать жизнь. Добавим переменную жизней, их отображение и новую проверку нижней границы.</p></div></div><p>Переменная (после переменных ракетки):</p><pre><code>let lives = 3;</code></pre><p>Функция отображения жизней:</p><pre><code>function drawLives() {
+  ctx.font = "16px Arial";
+  ctx.fillStyle = "#172b4d";
+  ctx.fillText("Жизни: " + lives, canvas.width - 85, 20);
+}</code></pre><p>В draw() после drawPaddle();</p><pre><code>drawLives();</code></pre><p>В draw() замените блок if (y + dy &lt; ballRadius) {...} на:</p><pre><code>if (y + dy &lt; ballRadius) {
+  dy = -dy;
+} else if (dy &gt; 0 &amp;&amp;
+           y + dy + ballRadius &gt;= paddleY &amp;&amp;
+           y - ballRadius &lt;= paddleY &amp;&amp;
+           x + ballRadius &gt; paddleX &amp;&amp; x - ballRadius &lt; paddleX + paddleWidth) {
+  dy = -dy;
+} else if (y + dy + ballRadius &gt; canvas.height) {
+  lives--;
+  if (lives === 0) {
+    alert("Игра окончена");
+    document.location.reload();
+  } else {
+    x = canvas.width / 2;
+    y = canvas.height - 30;
+    dx = 2;
+    dy = -2;
+    paddleX = (canvas.width - paddleWidth) / 2;
+  }
+}</code></pre><div class="tip">Это упрощённый вариант: сообщение и перезагрузка страницы через alert. В итоговой версии вместо них будут состояния игры и кнопка «Начать заново».</div><figure class="screen-preview"><figcaption>Пример экрана после шага 6</figcaption><svg viewBox="0 0 480 320" role="img" aria-label="Пример экрана игры после этапа" xmlns="http://www.w3.org/2000/svg"><rect width="480" height="320" rx="8" fill="#f1f5f9"/><path d="M240 270 V190" fill="none" stroke="#9aaabd" stroke-width="2" stroke-dasharray="5 5"/><circle cx="240" cy="288" r="8" fill="#1e8fc7"/><rect x="200" y="306" width="80" height="10" rx="3" fill="#1e8fc7"/><text x="395" y="20" font-family="Arial" font-size="16" fill="#172b4d">Жизни: 3</text></svg></figure><div class="result"><div class="result-title">Что должно получиться</div><div class="result-body">Мяч отскакивает от ракетки. При промахе число жизней в правом верхнем углу уменьшается, а мяч возвращается в начальную точку. После третьего промаха появляется сообщение «Игра окончена» и страница перезагружается.</div></div></section>
+<section class="card" id="step7"><div class="step-head"><div class="num">7</div><div><h2>Добавить кирпичи</h2><p>Добавьте параметры кирпичей, массив для хранения их состояния и функцию отрисовки.</p></div></div><p>Параметры и массив (после переменных ракетки и жизней):</p><pre><code>const brickRowCount = 3;
+const brickColumnCount = 5;
+const brickWidth = 75;
+const brickHeight = 18;
+const brickPadding = 10;
+const brickOffsetTop = 30;
+const brickOffsetLeft = 30;
+
+const bricks = [];
+for (let c = 0; c &lt; brickColumnCount; c++) {
+  bricks[c] = [];
+  for (let r = 0; r &lt; brickRowCount; r++) {
+    bricks[c][r] = { x: 0, y: 0, status: 1 };
+  }
+}</code></pre><p>Функция отрисовки:</p><pre><code>function drawBricks() {
+  for (let c = 0; c &lt; brickColumnCount; c++) {
+    for (let r = 0; r &lt; brickRowCount; r++) {
+      const b = bricks[c][r];
+      if (b.status === 1) {
+        b.x = c * (brickWidth + brickPadding) + brickOffsetLeft;
+        b.y = r * (brickHeight + brickPadding) + brickOffsetTop;
+        ctx.fillStyle = "#1e8fc7";
+        ctx.fillRect(b.x, b.y, brickWidth, brickHeight);
+      }
+    }
+  }
+}</code></pre><p>В draw() перед drawBall();</p><pre><code>drawBricks();</code></pre><figure class="screen-preview"><figcaption>Пример экрана после шага 7</figcaption><svg viewBox="0 0 480 320" role="img" aria-label="Пример экрана игры после этапа" xmlns="http://www.w3.org/2000/svg"><rect width="480" height="320" rx="8" fill="#f1f5f9"/><g fill="#1e8fc7"><rect x="30" y="30" width="75" height="18" rx="2"/><rect x="30" y="58" width="75" height="18" rx="2"/><rect x="30" y="86" width="75" height="18" rx="2"/><rect x="115" y="30" width="75" height="18" rx="2"/><rect x="115" y="58" width="75" height="18" rx="2"/><rect x="115" y="86" width="75" height="18" rx="2"/><rect x="200" y="30" width="75" height="18" rx="2"/><rect x="200" y="58" width="75" height="18" rx="2"/><rect x="200" y="86" width="75" height="18" rx="2"/><rect x="285" y="30" width="75" height="18" rx="2"/><rect x="285" y="58" width="75" height="18" rx="2"/><rect x="285" y="86" width="75" height="18" rx="2"/><rect x="370" y="30" width="75" height="18" rx="2"/><rect x="370" y="58" width="75" height="18" rx="2"/><rect x="370" y="86" width="75" height="18" rx="2"/></g><circle cx="240" cy="180" r="8" fill="#1e8fc7"/><rect x="200" y="306" width="80" height="10" rx="3" fill="#1e8fc7"/><text x="395" y="20" font-family="Arial" font-size="16" fill="#172b4d">Жизни: 3</text></svg></figure><div class="result"><div class="result-title">Что должно получиться</div><div class="result-body">В верхней части поля отображается сетка из 15 синих кирпичей: 3 ряда по 5. Мяч пока пролетает сквозь них.</div></div></section>
+<div class="tip">В этой учебной версии столкновение с кирпичом определяется упрощённо: при попадании мяч меняет вертикальное направление. Для первой игры этого достаточно; более точная физическая модель потребовала бы отдельно определять сторону столкновения.</div><section class="card" id="step8"><div class="step-head"><div class="num">8</div><div><h2>Разрушение кирпичей</h2><p>Добавим проверку попадания мяча в кирпич. При попадании кирпич исчезает, а мяч отскакивает.</p></div></div><p>Функция проверки столкновений:</p><pre><code>function collisionDetection() {
+  for (let c = 0; c &lt; brickColumnCount; c++) {
+    for (let r = 0; r &lt; brickRowCount; r++) {
+      const b = bricks[c][r];
+
+      if (b.status === 1 &amp;&amp;
+          x + ballRadius &gt; b.x &amp;&amp;
+          x - ballRadius &lt; b.x + brickWidth &amp;&amp;
+          y + ballRadius &gt; b.y &amp;&amp;
+          y - ballRadius &lt; b.y + brickHeight) {
+        b.status = 0;
+        dy = -dy;
+      }
+    }
+  }
+}</code></pre><p>В draw() после drawLives();</p><pre><code>collisionDetection();</code></pre><div class="tip">Свойство <span class="inline">status</span> хранит состояние кирпича: <span class="inline">1</span> — виден, <span class="inline">0</span> — разбит.</div><figure class="screen-preview"><figcaption>Пример экрана после шага 8</figcaption><svg viewBox="0 0 480 320" role="img" aria-label="Пример экрана игры после этапа" xmlns="http://www.w3.org/2000/svg"><rect width="480" height="320" rx="8" fill="#f1f5f9"/><g fill="#1e8fc7"><rect x="30" y="30" width="75" height="18" rx="2"/><rect x="30" y="58" width="75" height="18" rx="2"/><rect x="115" y="30" width="75" height="18" rx="2"/><rect x="115" y="58" width="75" height="18" rx="2"/><rect x="200" y="30" width="75" height="18" rx="2"/><rect x="200" y="58" width="75" height="18" rx="2"/><rect x="200" y="86" width="75" height="18" rx="2"/><rect x="285" y="30" width="75" height="18" rx="2"/><rect x="285" y="58" width="75" height="18" rx="2"/><rect x="285" y="86" width="75" height="18" rx="2"/><rect x="370" y="30" width="75" height="18" rx="2"/><rect x="370" y="58" width="75" height="18" rx="2"/><rect x="370" y="86" width="75" height="18" rx="2"/></g><circle cx="150" cy="140" r="8" fill="#1e8fc7"/><rect x="200" y="306" width="80" height="10" rx="3" fill="#1e8fc7"/><text x="395" y="20" font-family="Arial" font-size="16" fill="#172b4d">Жизни: 3</text></svg></figure><div class="result"><div class="result-title">Что должно получиться</div><div class="result-body">Когда мяч попадает в кирпич, тот исчезает, а мяч отскакивает вниз.</div></div></section>
+<section class="card" id="step9"><div class="step-head"><div class="num">9</div><div><h2>Счёт и победа</h2><p>За каждый разбитый кирпич начисляется очко. Когда разбиты все кирпичи, игрок побеждает.</p></div></div><p>Переменная (после переменной lives):</p><pre><code>let score = 0;</code></pre><p>Функция отображения счёта:</p><pre><code>function drawScore() {
+  ctx.font = "16px Arial";
+  ctx.fillStyle = "#172b4d";
+  ctx.fillText("Счёт: " + score, 8, 20);
+}</code></pre><p>В draw() после drawLives();</p><pre><code>drawScore();</code></pre><p>В collisionDetection() внутри блока if, после dy = -dy; добавьте:</p><pre><code>score++;
+if (score === brickRowCount * brickColumnCount) {
+  alert("Победа!");
+  document.location.reload();
+}</code></pre><div class="tip">Это промежуточный вариант с alert. В итоговой версии вместо него используется состояние «won».</div><figure class="screen-preview"><figcaption>Пример экрана после шага 9</figcaption><svg viewBox="0 0 480 320" role="img" aria-label="Пример экрана игры после этапа" xmlns="http://www.w3.org/2000/svg"><rect width="480" height="320" rx="8" fill="#f1f5f9"/><g fill="#1e8fc7"><rect x="30" y="30" width="75" height="18" rx="2"/><rect x="30" y="58" width="75" height="18" rx="2"/><rect x="115" y="30" width="75" height="18" rx="2"/><rect x="115" y="58" width="75" height="18" rx="2"/><rect x="200" y="30" width="75" height="18" rx="2"/><rect x="285" y="30" width="75" height="18" rx="2"/><rect x="285" y="58" width="75" height="18" rx="2"/><rect x="285" y="86" width="75" height="18" rx="2"/><rect x="370" y="30" width="75" height="18" rx="2"/><rect x="370" y="58" width="75" height="18" rx="2"/><rect x="370" y="86" width="75" height="18" rx="2"/></g><circle cx="240" cy="180" r="8" fill="#1e8fc7"/><rect x="200" y="306" width="80" height="10" rx="3" fill="#1e8fc7"/><text x="8" y="20" font-family="Arial" font-size="16" fill="#172b4d">Счёт: 4</text><text x="395" y="20" font-family="Arial" font-size="16" fill="#172b4d">Жизни: 3</text></svg></figure><div class="result"><div class="result-title">Что должно получиться</div><div class="result-body">Слева вверху отображается счёт, за каждый разбитый кирпич он растёт на 1. Если разбиты все 15 кирпичей, появляется сообщение «Победа!» и страница перезагружается.</div></div></section>
+<section class="card" id="step10"><div class="step-head"><div class="num">10</div><div><h2>Управление мышью</h2><p>Добавьте обработчик движения мыши: ракетка будет следовать за указателем.</p></div></div><p>Добавьте рядом с обработчиками клавиш:</p><pre><code>canvas.addEventListener("mousemove", (e) =&gt; {
+  const rect = canvas.getBoundingClientRect();
+  const scaleX = canvas.width / rect.width;
+  const mouseX = (e.clientX - rect.left) * scaleX;
+  paddleX = Math.max(0, Math.min(canvas.width - paddleWidth,
+                                 mouseX - paddleWidth / 2));
+});</code></pre><div class="tip">Управление стрелками остаётся рабочим. Размер поля на экране может отличаться от 480 × 320, поэтому координаты мыши пересчитываются через scaleX.</div><figure class="screen-preview"><figcaption>Пример экрана после шага 10</figcaption><svg viewBox="0 0 480 320" role="img" aria-label="Пример экрана игры после этапа" xmlns="http://www.w3.org/2000/svg"><rect width="480" height="320" rx="8" fill="#f1f5f9"/><g fill="#1e8fc7"><rect x="30" y="30" width="75" height="18" rx="2"/><rect x="30" y="58" width="75" height="18" rx="2"/><rect x="115" y="30" width="75" height="18" rx="2"/><rect x="115" y="58" width="75" height="18" rx="2"/><rect x="200" y="30" width="75" height="18" rx="2"/><rect x="285" y="30" width="75" height="18" rx="2"/><rect x="285" y="58" width="75" height="18" rx="2"/><rect x="285" y="86" width="75" height="18" rx="2"/><rect x="370" y="30" width="75" height="18" rx="2"/><rect x="370" y="58" width="75" height="18" rx="2"/><rect x="370" y="86" width="75" height="18" rx="2"/></g><circle cx="300" cy="200" r="8" fill="#1e8fc7"/><rect x="290" y="306" width="80" height="10" rx="3" fill="#1e8fc7"/><path d="M330 270 v22 l6 -6 l5 11 l5 -2 l-5 -11 h9 z" fill="#fff" stroke="#172b4d" stroke-width="1.5"/><text x="8" y="20" font-family="Arial" font-size="16" fill="#172b4d">Счёт: 4</text><text x="395" y="20" font-family="Arial" font-size="16" fill="#172b4d">Жизни: 3</text></svg></figure><div class="result"><div class="result-title">Что должно получиться</div><div class="result-body">Ракетка следует за указателем мыши, пока он находится над полем. Стрелки ← и → тоже работают. Игра готова — теперь соберём итоговую версию.</div></div></section>
+
+<section class="card" id="final">
+<h2>Проверка готовой игры</h2>
+<p>Ниже — итоговая версия. В ней вместо alert и перезагрузки страницы используются состояния игры: <span class="inline">"ready"</span>, <span class="inline">"playing"</span>, <span class="inline">"won"</span> и <span class="inline">"lost"</span>. При победе или проигрыше новый кадр не запускается, а кнопка «Начать заново» сбрасывает счёт, жизни, мяч и кирпичи.</p>
+<canvas id="demo" width="480" height="320"></canvas>
+<div class="game-actions"><button id="restart">Начать заново</button></div>
+<p class="muted" style="text-align:center">Управление: стрелки ← → или мышь. Чтобы начать, нажмите на поле или пробел. Разбейте все кирпичи, не потеряв три жизни.</p>
+<div class="result"><div class="result-title">Что должно получиться</div><div class="result-body">Перед стартом на поле видна надпись «Готовы?». После запуска игра работает как в шагах 1–10. При потере трёх жизней появляется «Игра окончена», при разбитых 15 кирпичах — «Победа!». Кнопка «Начать заново» запускает новую игру без перезагрузки страницы.</div></div>
+<details class="fold"><summary>Полный итоговый код</summary><div class="result-body"><pre><code>&lt;!doctype html&gt;
+&lt;html lang="ru"&gt;
+&lt;head&gt;
+  &lt;meta charset="UTF-8"&gt;
+  &lt;title&gt;Создание 2D-игры Breakout (Арканоид) на чистом JavaScript&lt;/title&gt;
+  &lt;style&gt;
+    canvas {
+      background: #f1f5f9;
+      display: block;
+      margin: 20px auto;
+    }
+  &lt;/style&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;canvas id="gameCanvas" width="480" height="320"&gt;&lt;/canvas&gt;
+  &lt;button id="restart"&gt;Начать заново&lt;/button&gt;
+  &lt;script&gt;
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+
+    const ballRadius = 8;
+    const paddleHeight = 10;
+    const paddleWidth = 80;
+    const paddleY = canvas.height - paddleHeight - 4;
+    const brickRowCount = 3;
+    const brickColumnCount = 5;
+    const brickWidth = 75;
+    const brickHeight = 18;
+    const brickPadding = 10;
+    const brickOffsetTop = 30;
+    const brickOffsetLeft = 30;
+
+    let x, y, dx, dy, paddleX, score, lives, bricks;
+    let state = "ready";   // "ready" | "playing" | "won" | "lost"
+    let rightPressed = false;
+    let leftPressed = false;
+    let animationId = null;
+
+    function resetBall() {
+      x = canvas.width / 2;
+      y = canvas.height - 30;
+      dx = 2;
+      dy = -2;
+      paddleX = (canvas.width - paddleWidth) / 2;
+    }
+
+    function resetGame() {
+      resetBall();
+      score = 0;
+      lives = 3;
+      bricks = [];
+      for (let c = 0; c &lt; brickColumnCount; c++) {
+        bricks[c] = [];
+        for (let r = 0; r &lt; brickRowCount; r++) {
+          bricks[c][r] = { x: 0, y: 0, status: 1 };
+        }
+      }
+    }
+
+    function startGame() {
+      cancelAnimationFrame(animationId);
+      resetGame();
+      state = "playing";
+      draw();
+    }
+
+    function drawBall() {
+      ctx.beginPath();
+      ctx.arc(x, y, ballRadius, 0, Math.PI * 2);
+      ctx.fillStyle = "#1e8fc7";
+      ctx.fill();
+    }
+
+    function drawPaddle() {
+      ctx.fillStyle = "#1e8fc7";
+      ctx.fillRect(paddleX, paddleY, paddleWidth, paddleHeight);
+    }
+
+    function drawBricks() {
+      for (let c = 0; c &lt; brickColumnCount; c++) {
+        for (let r = 0; r &lt; brickRowCount; r++) {
+          const b = bricks[c][r];
+          if (b.status === 1) {
+            b.x = c * (brickWidth + brickPadding) + brickOffsetLeft;
+            b.y = r * (brickHeight + brickPadding) + brickOffsetTop;
+            ctx.fillStyle = "#1e8fc7";
+            ctx.fillRect(b.x, b.y, brickWidth, brickHeight);
+          }
+        }
+      }
+    }
+
+    function drawInfo() {
+      ctx.font = "16px Arial";
+      ctx.fillStyle = "#172b4d";
+      ctx.fillText("Счёт: " + score, 8, 20);
+      ctx.fillText("Жизни: " + lives, canvas.width - 85, 20);
+    }
+
+    function drawMessage() {
+      const texts = {
+        ready: ["Готовы?", "Нажмите на поле, чтобы начать"],
+        won: ["Победа!", "Нажмите «Начать заново»"],
+        lost: ["Игра окончена", "Нажмите «Начать заново»"]
+      };
+      const [title, hint] = texts[state];
+      ctx.fillStyle = "rgba(255,255,255,0.9)";
+      ctx.fillRect(65, 115, 350, 90);
+      ctx.fillStyle = "#172b4d";
+      ctx.textAlign = "center";
+      ctx.font = "bold 24px Arial";
+      ctx.fillText(title, canvas.width / 2, 153);
+      ctx.font = "15px Arial";
+      ctx.fillText(hint, canvas.width / 2, 180);
+      ctx.textAlign = "left";
+    }
+
+    function collisionDetection() {
+      for (let c = 0; c &lt; brickColumnCount; c++) {
+        for (let r = 0; r &lt; brickRowCount; r++) {
+          const b = bricks[c][r];
+          if (b.status === 1 &amp;&amp;
+              x + ballRadius &gt; b.x &amp;&amp;
+              x - ballRadius &lt; b.x + brickWidth &amp;&amp;
+              y + ballRadius &gt; b.y &amp;&amp;
+              y - ballRadius &lt; b.y + brickHeight) {
+            b.status = 0;
+            dy = -dy;
+            score++;
+            if (score === brickRowCount * brickColumnCount) {
+              state = "won";
+            }
+            return;
+          }
+        }
+      }
+    }
+
+    function update() {
+      collisionDetection();
+      if (state !== "playing") return;
+
+      if (x + dx &gt; canvas.width - ballRadius ||
+          x + dx &lt; ballRadius) {
+        dx = -dx;
+      }
+
+      if (y + dy &lt; ballRadius) {
+        dy = -dy;
+      } else if (dy &gt; 0 &amp;&amp;
+                 y + dy + ballRadius &gt;= paddleY &amp;&amp;
+                 y - ballRadius &lt;= paddleY &amp;&amp;
+                 x + ballRadius &gt; paddleX &amp;&amp; x - ballRadius &lt; paddleX + paddleWidth) {
+        dy = -dy;
+      } else if (y + dy + ballRadius &gt; canvas.height) {
+        lives--;
+        if (lives === 0) {
+          state = "lost";
+        } else {
+          resetBall();
+        }
+      }
+
+      if (rightPressed) {
+        paddleX = Math.min(canvas.width - paddleWidth, paddleX + 7);
+      }
+      if (leftPressed) {
+        paddleX = Math.max(0, paddleX - 7);
+      }
+
+      x += dx;
+      y += dy;
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      drawBricks();
+      drawBall();
+      drawPaddle();
+      drawInfo();
+
+      if (state === "playing") update();
+
+      if (state === "playing") {
+        animationId = requestAnimationFrame(draw);
+      } else {
+        drawMessage();
+      }
+    }
+
+    document.addEventListener("keydown", (e) =&gt; {
+      if (e.key === "ArrowRight") rightPressed = true;
+      if (e.key === "ArrowLeft") leftPressed = true;
+      if (e.code === "Space" &amp;&amp; state === "ready") {
+        e.preventDefault();
+        startGame();
+      }
+    });
+
+    document.addEventListener("keyup", (e) =&gt; {
+      if (e.key === "ArrowRight") rightPressed = false;
+      if (e.key === "ArrowLeft") leftPressed = false;
+    });
+
+    canvas.addEventListener("mousemove", (e) =&gt; {
+      const rect = canvas.getBoundingClientRect();
+      const scaleX = canvas.width / rect.width;
+      const mouseX = (e.clientX - rect.left) * scaleX;
+      paddleX = Math.max(0, Math.min(canvas.width - paddleWidth,
+                                     mouseX - paddleWidth / 2));
+    });
+
+    canvas.addEventListener("click", () =&gt; {
+      if (state === "ready") startGame();
+    });
+
+    document.getElementById("restart").addEventListener("click", startGame);
+
+    resetGame();
+    draw();   // показываем стартовый экран
+  &lt;/script&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre></div></details>
+</section>
+
+<section class="card">
+<h2>Дополнительные задания</h2>
+<ol>
+<li>Измените скорость мяча и скорость перемещения ракетки.</li>
+<li>Измените количество строк и столбцов кирпичей.</li>
+<li>Измените цвет мяча после столкновения с кирпичом.</li>
+<li>Начисляйте за каждый кирпич не одно, а несколько очков.</li>
+<li>Добавьте отображение итогового счёта после завершения игры.</li>
+</ol>
+</section>
+<footer>НДТП ИКТ</footer>
+</main>
+<script>
+(() => {
+const canvas = document.getElementById("demo");
+const ctx = canvas.getContext("2d");
+
+const ballRadius = 8;
+const paddleHeight = 10;
+const paddleWidth = 80;
+const paddleY = canvas.height - paddleHeight - 4;
+const brickRowCount = 3;
+const brickColumnCount = 5;
+const brickWidth = 75;
+const brickHeight = 18;
+const brickPadding = 10;
+const brickOffsetTop = 30;
+const brickOffsetLeft = 30;
+
+let x, y, dx, dy, paddleX, score, lives, bricks;
+let state = "ready";   // "ready" | "playing" | "won" | "lost"
+let rightPressed = false;
+let leftPressed = false;
+let animationId = null;
+
+function resetBall() {
+  x = canvas.width / 2;
+  y = canvas.height - 30;
+  dx = 2;
+  dy = -2;
+  paddleX = (canvas.width - paddleWidth) / 2;
+}
+
+function resetGame() {
+  resetBall();
+  score = 0;
+  lives = 3;
+  bricks = [];
+  for (let c = 0; c < brickColumnCount; c++) {
+    bricks[c] = [];
+    for (let r = 0; r < brickRowCount; r++) {
+      bricks[c][r] = { x: 0, y: 0, status: 1 };
+    }
+  }
+}
+
+function startGame() {
+  cancelAnimationFrame(animationId);
+  resetGame();
+  state = "playing";
+  draw();
+}
+
+function drawBall() {
+  ctx.beginPath();
+  ctx.arc(x, y, ballRadius, 0, Math.PI * 2);
+  ctx.fillStyle = "#1e8fc7";
+  ctx.fill();
+}
+
+function drawPaddle() {
+  ctx.fillStyle = "#1e8fc7";
+  ctx.fillRect(paddleX, paddleY, paddleWidth, paddleHeight);
+}
+
+function drawBricks() {
+  for (let c = 0; c < brickColumnCount; c++) {
+    for (let r = 0; r < brickRowCount; r++) {
+      const b = bricks[c][r];
+      if (b.status === 1) {
+        b.x = c * (brickWidth + brickPadding) + brickOffsetLeft;
+        b.y = r * (brickHeight + brickPadding) + brickOffsetTop;
+        ctx.fillStyle = "#1e8fc7";
+        ctx.fillRect(b.x, b.y, brickWidth, brickHeight);
+      }
+    }
+  }
+}
+
+function drawInfo() {
+  ctx.font = "16px Arial";
+  ctx.fillStyle = "#172b4d";
+  ctx.fillText("Счёт: " + score, 8, 20);
+  ctx.fillText("Жизни: " + lives, canvas.width - 85, 20);
+}
+
+function drawMessage() {
+  const texts = {
+    ready: ["Готовы?", "Нажмите на поле или пробел"],
+    won: ["Победа!", "Нажмите «Начать заново»"],
+    lost: ["Игра окончена", "Нажмите «Начать заново»"]
+  };
+  const [title, hint] = texts[state];
+  ctx.fillStyle = "rgba(255,255,255,0.9)";
+  ctx.fillRect(65, 115, 350, 90);
+  ctx.fillStyle = "#172b4d";
+  ctx.textAlign = "center";
+  ctx.font = "bold 24px Arial";
+  ctx.fillText(title, canvas.width / 2, 153);
+  ctx.font = "15px Arial";
+  ctx.fillText(hint, canvas.width / 2, 180);
+  ctx.textAlign = "left";
+}
+
+function collisionDetection() {
+  for (let c = 0; c < brickColumnCount; c++) {
+    for (let r = 0; r < brickRowCount; r++) {
+      const b = bricks[c][r];
+      if (b.status === 1 &&
+          x + ballRadius > b.x &&
+          x - ballRadius < b.x + brickWidth &&
+          y + ballRadius > b.y &&
+          y - ballRadius < b.y + brickHeight) {
+        b.status = 0;
+        dy = -dy;
+        score++;
+        if (score === brickRowCount * brickColumnCount) {
+          state = "won";
+        }
+        return;
+      }
+    }
+  }
+}
+
+function update() {
+  collisionDetection();
+  if (state !== "playing") return;
+
+  if (x + dx > canvas.width - ballRadius ||
+      x + dx < ballRadius) {
+    dx = -dx;
+  }
+
+  if (y + dy < ballRadius) {
+    dy = -dy;
+  } else if (dy > 0 &&
+             y + dy + ballRadius >= paddleY &&
+             y - ballRadius <= paddleY &&
+             x + ballRadius > paddleX && x - ballRadius < paddleX + paddleWidth) {
+    dy = -dy;
+  } else if (y + dy + ballRadius > canvas.height) {
+    lives--;
+    if (lives === 0) {
+      state = "lost";
+    } else {
+      resetBall();
+    }
+  }
+
+  if (rightPressed) {
+    paddleX = Math.min(canvas.width - paddleWidth, paddleX + 7);
+  }
+  if (leftPressed) {
+    paddleX = Math.max(0, paddleX - 7);
+  }
+
+  x += dx;
+  y += dy;
+}
+
+function draw() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  drawBricks();
+  drawBall();
+  drawPaddle();
+  drawInfo();
+
+  if (state === "playing") update();
+
+  if (state === "playing") {
+    animationId = requestAnimationFrame(draw);
+  } else {
+    drawMessage();
+  }
+}
+
+document.addEventListener("keydown", (e) => {
+  if (e.key === "ArrowRight") rightPressed = true;
+  if (e.key === "ArrowLeft") leftPressed = true;
+  if (e.code === "Space" && state === "ready") {
+    e.preventDefault();
+    startGame();
+  }
+});
+
+document.addEventListener("keyup", (e) => {
+  if (e.key === "ArrowRight") rightPressed = false;
+  if (e.key === "ArrowLeft") leftPressed = false;
+});
+
+canvas.addEventListener("mousemove", (e) => {
+  const rect = canvas.getBoundingClientRect();
+  const scaleX = canvas.width / rect.width;
+  const mouseX = (e.clientX - rect.left) * scaleX;
+  paddleX = Math.max(0, Math.min(canvas.width - paddleWidth,
+                                 mouseX - paddleWidth / 2));
+});
+
+canvas.addEventListener("click", () => {
+  if (state === "ready") startGame();
+});
+
+document.getElementById("restart").addEventListener("click", startGame);
+
+resetGame();
+draw();   // показываем стартовый экран
+})();
+</script>
+</body>
+</html>
